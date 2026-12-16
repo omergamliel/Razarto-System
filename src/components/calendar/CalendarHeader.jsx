@@ -18,6 +18,7 @@ import { motion } from "framer-motion";
 import { base44, logActivity } from "@/api/base44Client";
 import { toast } from "sonner";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useGroupCoverageAlerts } from "@/hooks/useGroupCoverageAlerts";
 import { useSystemSettings } from "@/hooks/useAuthorizedPerson";
 
 export default function CalendarHeader({
@@ -37,6 +38,10 @@ export default function CalendarHeader({
 }) {
   const fileInputRef = useRef(null);
   const queryClient = useQueryClient();
+
+  // Groups with future shifts but no active member — the red signal on the
+  // settings icon below (the alert itself lives in the distribution tab).
+  const groupAlerts = useGroupCoverageAlerts(!!isAdmin);
 
   // --- פונקציה לברכה דינמית לפי שעה ---
   const getTimeBasedGreeting = () => {
@@ -241,13 +246,24 @@ export default function CalendarHeader({
                 <button
                   onClick={onOpenAdminSettings}
                   className="group relative p-2 rounded-xl hover:bg-blue-50 border border-transparent hover:border-blue-100 transition-all duration-200"
-                  title="לוח ניהול"
+                  title={
+                    groupAlerts.length > 0
+                      ? `לוח ניהול — ${groupAlerts.length} התראות שיבוץ`
+                      : "לוח ניהול"
+                  }
                 >
                   <img
                     src="https://cdn-icons-png.flaticon.com/128/2965/2965279.png"
                     alt="Admin Panel"
                     className="w-6 h-6 md:w-7 md:h-7 object-contain group-hover:scale-110 transition-transform"
                   />
+                  {/* Red new-alert signal: a group has future shifts but no
+                      active member (see groupCoverageAlerts.js). */}
+                  {groupAlerts.length > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 flex items-center justify-center min-w-[1.05rem] h-[1.05rem] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold leading-none border-2 border-white">
+                      {groupAlerts.length > 9 ? "9+" : groupAlerts.length}
+                    </span>
+                  )}
                 </button>
               )}
 

@@ -40,6 +40,7 @@ export function computeNotificationEvents({
   allUsers = [],
   considerationRequests = [],
   considerationThreshold = 0,
+  groupAlerts = [],
 }) {
   if (!me?.serial_id) return [];
   const myId = Number(me.serial_id);
@@ -247,6 +248,25 @@ export function computeNotificationEvents({
         type: "info",
         title: "חריגה ממכסת האילוצים",
         body: `${g.name} הגדיר/ה ${g.count} אילוצים בחודש ${formatMonth(g.monthKey)} (סף: ${considerationThreshold}). האילוצים תקפים — ניתן לבדוק ולמחוק בלשונית 'אילוצים'.`,
+      });
+    });
+  }
+
+  // 7. Manager-only: a group still has shifts in the FUTURE but no active
+  // member (e.g. the active member was deactivated) — nobody is responsible for
+  // them. The popup opens the distribution tab, where the alert card offers the
+  // maximum-fairness demo. See groupCoverageAlerts.js.
+  if (isManager) {
+    groupAlerts.forEach((alert) => {
+      events.push({
+        // The alert's own dates are in the fingerprint, so it re-raises only
+        // when the affected shifts change.
+        fingerprint: `group-no-active:${alert.symbol}:${alert.firstDate}:${alert.lastDate}`,
+        type: "alert",
+        title: `קבוצה ${alert.symbol} ללא משתמש פעיל`,
+        body: `${alert.count} משמרות עתידיות בקבוצה ${alert.symbol} ואין בה משתמש פעיל — בלשונית 'חלוקת משמרות' אפשר להריץ דמו לחלוקה הוגנת ולהחיל אותו.`,
+        actionLabel: "לחלוקה הוגנת",
+        actionTarget: "admin:distribution",
       });
     });
   }

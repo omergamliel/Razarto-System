@@ -28,6 +28,8 @@ import DateFieldIL from "@/components/DateFieldIL";
 import HolidaysSection from "@/components/admin/HolidaysSection";
 import DeleteShiftsRangeSection from "@/components/admin/DeleteShiftsRangeSection";
 import DistributionPreviewModal from "@/components/admin/DistributionPreviewModal";
+import DistributionDemoModal from "@/components/admin/DistributionDemoModal";
+import GroupCoverageAlertCard from "@/components/admin/GroupCoverageAlertCard";
 import UserComboBox from "@/components/admin/UserComboBox";
 import { buildHolidayUserPool } from "@/components/admin/distributionHolidayPool";
 import { distributeShifts } from "@/components/calendar/shiftDistributionAlgorithm";
@@ -43,7 +45,8 @@ import {
 } from "@/lib/holidayRanges";
 import { deleteShiftsInRange } from "@/lib/shiftDeletion";
 import { runThrottled } from "@/lib/runThrottled";
-import { activeMemberSerialIdOnDate } from "@/lib/utils";
+import { activeMemberSerialIdOnDate, todayKey } from "@/lib/utils";
+import { findGroupCoverageAlerts } from "@/lib/groupCoverageAlerts";
 import { toast } from "sonner";
 
 /**
@@ -87,6 +90,9 @@ export default function DistributionTab({
   // itself, so the run on screen stays visible and the admin sees why the
   // numbers didn't change.
   const [previewError, setPreviewError] = useState("");
+
+  // The group-coverage alert's demo window (open when set).
+  const [demoAlert, setDemoAlert] = useState(null);
 
   const [deleteRange, setDeleteRange] = useState({ startDate: "", endDate: "" });
   const [deleteError, setDeleteError] = useState("");
@@ -848,8 +854,39 @@ export default function DistributionTab({
     setIsReplaceConfirmOpen(true);
   };
 
+  // Groups that still have future shifts but no active member (see
+  // groupCoverageAlerts.js) — the same list the settings icon badges.
+  const groupAlerts = useMemo(
+    () =>
+      findGroupCoverageAlerts({
+        shifts,
+        people,
+        shiftGroups: [...activeGroupBySymbol.values()],
+        today: todayKey(),
+      }),
+    [shifts, people, activeGroupBySymbol],
+  );
+
+  // Approving the demo writes its schedule in place of the range's shifts.
+  const handleDemoApply = (demo) => {
+    if (!demo) return;
+    setDemoAlert(null);
+    commitMutation.mutate({
+      assignments: demo.assignments,
+      overwrite: demo.overwrite,
+      replaceShiftIds: demo.replaceShiftIds,
+      startDate: demo.startDate,
+      endDate: demo.endDate,
+    });
+  };
+
   return (
     <div className="space-y-4 md:space-y-6 overflow-y-auto">
+      <GroupCoverageAlertCard
+        alerts={groupAlerts}
+        onOpenDemo={() => setDemoAlert(groupAlerts[0])}
+      />
+
       <div className="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm">
         <div className="flex items-center justify-between mb-4">
           <div>
@@ -1176,6 +1213,20 @@ export default function DistributionTab({
           )}
         </div>
       )}
+
+      <DistributionDemoModal
+        open={!!demoAlert}
+        alert={demoAlert}
+        people={people}
+        shifts={shifts}
+        shiftGroups={[...activeGroupBySymbol.values()]}
+        members={membersBySymbol}
+        holidays={holidays}
+        grace={switchGraceDays}
+        isApplying={commitMutation.isPending}
+        onApply={handleDemoApply}
+        onClose={() => setDemoAlert(null)}
+      />
 
       <DistributionPreviewModal
         open={!!preview}

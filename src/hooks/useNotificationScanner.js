@@ -3,6 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { addMessage, removeByFingerprint } from "@/components/sidebar/messageStore";
 import { computeNotificationEvents } from "@/components/sidebar/notificationEvents";
+import { findGroupCoverageAlerts } from "@/lib/groupCoverageAlerts";
+import { todayKey } from "@/lib/utils";
 import { useConsiderationMaxDates } from "@/hooks/useAuthorizedPerson";
 
 const SEEN_KEY_PREFIX = "razarto_notif_seen_";
@@ -67,6 +69,32 @@ export function useNotificationScanner() {
     enabled: !!me && isManager,
   });
 
+  // Groups whose future shifts have no active member are a manager concern
+  // only, so the group rows are fetched for managers/admins alone.
+  const { data: shiftGroups = [] } = useQuery({
+    queryKey: ["shift-groups"],
+    queryFn: () => base44.entities.ShiftGroup.list(),
+    enabled: !!me && isManager,
+  });
+
+  const groupAlerts = useMemo(() => {
+    if (!isManager) return [];
+    const ownerByShift = new Map(
+      coverages
+        .filter((c) => c.type === "assignment")
+        .map((c) => [c.shift_id, Number(c.covering_user_id)]),
+    );
+    return findGroupCoverageAlerts({
+      shifts: shifts.map((shift) => ({
+        ...shift,
+        original_user_id: ownerByShift.get(shift.id),
+      })),
+      people: allUsers,
+      shiftGroups,
+      today: todayKey(),
+    });
+  }, [isManager, shifts, coverages, allUsers, shiftGroups]);
+
   useEffect(() => {
     if (!me) return;
 
@@ -78,6 +106,7 @@ export function useNotificationScanner() {
       allUsers,
       considerationRequests,
       considerationThreshold,
+      groupAlerts,
     });
 
     const seenKey = `${SEEN_KEY_PREFIX}${me.serial_id}`;
@@ -118,5 +147,6 @@ export function useNotificationScanner() {
     allUsers,
     considerationRequests,
     considerationThreshold,
+    groupAlerts,
   ]);
 }

@@ -73,6 +73,14 @@ const TYPE_STYLES = {
     text: "text-pink-700",
     icon: Gift,
   },
+  alert: {
+    label: "התראת שיבוץ",
+    bg: "bg-red-50",
+    border: "border-red-400",
+    badge: "bg-red-600",
+    text: "text-red-700",
+    icon: AlertCircle,
+  },
   info: {
     label: "הודעה",
     bg: "bg-gray-50",

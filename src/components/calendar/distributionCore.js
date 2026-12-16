@@ -105,7 +105,7 @@ export const getWeekKey = (date) =>
 
 // How heavy each kind of day is for the person working it, so fairness is
 // measured on weighted effort and not on a plain day count.
-const CATEGORY_WEIGHT = { holidays: 3, weekends: 2.5, thursdays: 1.5, regular: 1 };
+export const CATEGORY_WEIGHT = { holidays: 3, weekends: 2.5, thursdays: 1.5, regular: 1 };
 
 // The fairness category of a day — a chag day wins over its weekday.
 export const categorizeDay = (dateKey, holidayByDate) => {

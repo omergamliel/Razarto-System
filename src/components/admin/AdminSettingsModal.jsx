@@ -69,7 +69,7 @@ function DateInputIL({ value, onChange, className = "" }) {
   );
 }
 
-export default function AdminSettingsModal({ isOpen, onClose }) {
+export default function AdminSettingsModal({ isOpen, onClose, initialTab = null }) {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedDepartments, setSelectedDepartments] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -1467,7 +1467,7 @@ export default function AdminSettingsModal({ isOpen, onClose }) {
     ],
     [],
   );
-
+  useEffect(() => { if (isOpen && initialTab) setActiveTab(initialTab); }, [isOpen, initialTab]);
   if (!isOpen) return null;
 
   return (
