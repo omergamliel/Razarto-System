@@ -223,8 +223,9 @@ export function computeNotificationEvents({
   // 6. Manager-only: a user crossed the monthly constraint (אילוץ) threshold.
   // Constraints are always honored — this is an informational heads-up so a
   // manager can review the load and, if they wish, delete some (from the
-  // אילוצים tab). One message per user+month over the threshold; the scanner
-  // auto-pulls it if deletions bring the user back under the threshold.
+  // אילוצים tab). Exactly ONE general message, never one per user/month, so
+  // several people crossing the quota can't flood the manager's popup box; the
+  // scanner auto-pulls it once nobody is over the threshold.
   if (isManager && considerationThreshold > 0) {
     const byUserMonth = new Map();
     considerationRequests.forEach((r) => {
@@ -241,15 +242,39 @@ export function computeNotificationEvents({
       }
       byUserMonth.get(key).count += 1;
     });
-    byUserMonth.forEach((g) => {
-      if (g.count <= considerationThreshold) return;
+    // One general message covering everyone over the quota. The fingerprint is
+    // derived from the offending set, so the same situation never raises a
+    // second popup, and a changed set replaces the previous message instead of
+    // stacking another one on top of it.
+    const over = [...byUserMonth.values()].filter(
+      (group) => group.count > considerationThreshold,
+    );
+    if (over.length > 0) {
+      const signature = over
+        .map((group) => `${group.serialId}:${group.monthKey}`)
+        .sort()
+        .join(",");
+      const months = [...new Set(over.map((group) => group.monthKey))]
+        .sort()
+        .map(formatMonth)
+        .join(", ");
+      const listed = [...over]
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 3)
+        .map((group) => `${group.name} (${group.count})`)
+        .join(", ");
+      const rest = over.length > 3 ? ` ועוד ${over.length - 3}` : "";
       events.push({
-        fingerprint: `consideration-threshold:${g.serialId}:${g.monthKey}`,
+        fingerprint: `consideration-threshold-general:${signature}`,
         type: "info",
         title: "חריגה ממכסת האילוצים",
-        body: `${g.name} הגדיר/ה ${g.count} אילוצים בחודש ${formatMonth(g.monthKey)} (סף: ${considerationThreshold}). האילוצים תקפים — ניתן לבדוק ולמחוק בלשונית 'אילוצים'.`,
+        body: `${
+          over.length === 1
+            ? "משתמש אחד חרג"
+            : `${over.length} משתמשים חרגו`
+        } ממכסת ${considerationThreshold} אילוצים בחודש ${months}: ${listed}${rest}. האילוצים תקפים — ניתן לבדוק ולמחוק בלשונית 'אילוצים'.`,
       });
-    });
+    }
   }
 
   // 7. Manager-only: a group still has shifts in the FUTURE but no active

@@ -21,6 +21,7 @@ import {
 import { assert, assertEqual } from "./assert";
 import { holidayDistributionTests } from "./holidayDistributionTests";
 import { groupAlertDemoTests } from "./groupAlertDemoTests";
+import { notificationTests } from "./notificationTests";
 
 // No backend I/O in this file — every test here is a plain function call
 // against already-exported, already-pure helpers.
@@ -1191,6 +1192,7 @@ export const pureTests = [
   },
   ...holidayDistributionTests,
   ...groupAlertDemoTests,
+  ...notificationTests,
   {
     id: "pure-compute-notification-events",
     name: "computeNotificationEvents: relevant-to-me detection + fingerprint stability",

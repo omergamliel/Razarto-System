@@ -1,6 +1,6 @@
 import { findGroupCoverageAlerts } from "@/lib/groupCoverageAlerts";
 import { demoRangeForShifts, runFairnessDemo } from "@/lib/distributionDemo";
-import { assert, assertEqual } from "./assert";
+import { assert, assertEqual, recordStep } from "./assert";
 
 // Demo data only — nothing here touches the database. The alert detection and
 // the demo distribution are pure functions, so this suite runs on synthetic
@@ -47,6 +47,9 @@ const demoShifts = () => [
 ];
 
 function testGroupCoverageAlerts() {
+  recordStep(
+    "עולם הדמו: שבע קבוצות פעילות + קבוצה שכובתה וחבריה עדיין מחזיקים משמרות עתידיות",
+  );
   const alerts = findGroupCoverageAlerts({
     shifts: demoShifts(),
     people: demoPeople(),
@@ -63,6 +66,7 @@ function testGroupCoverageAlerts() {
     "a past shift is never part of the alert",
   );
 
+  recordStep("מפעילים חבר בקבוצה — ההתראה אמורה להיעלם");
   // Activating a member clears it.
   const fixed = demoGroups().map((group) =>
     group.symbol === DEMO_SYMBOL ? { ...group, active: true, serial_id: 8 } : group,
@@ -78,6 +82,7 @@ function testGroupCoverageAlerts() {
     "an active member clears the alert",
   );
 
+  recordStep("מתזמנים ביטול פעיל — רק משמרות שאחרי התאריך נחשבות");
   // A scheduled deactivate alerts only for the shifts after its date.
   const scheduled = demoGroups().map((group) =>
     group.symbol === DEMO_SYMBOL
@@ -120,6 +125,7 @@ function testFairnessDemoRun() {
     { id: "c2", serial_id: 1, date: "2027-01-06", status: "accepted" },
   ];
 
+  recordStep("מריצים את אלגוריתם החלוקה ההוגנת על נתוני דמו (שלושה שבועות)");
   const demo = runFairnessDemo({
     startDate: "2027-01-03", // Sunday — three whole weeks
     endDate: "2027-01-23",
@@ -193,18 +199,25 @@ export const groupAlertDemoTests = [
   {
     id: "pure-group-coverage-alerts",
     name: "findGroupCoverageAlerts: future shifts with no active member (deactivated / scheduled)",
+    description:
+      "בודק שקבוצה שיש לה משמרות עתידיות ואין בה משתמש פעיל מזוהה כהתראה (עם מספר המשמרות וטווח התאריכים), שמשמרות מהעבר אינן נספרות, שהפעלת חבר מבטלת את ההתראה, ושכיבוי מתוזמן מתריע רק על המשמרות שאחרי התאריך.",
     category: "pure",
+    demo: "group-coverage",
     run: testGroupCoverageAlerts,
   },
   {
     id: "pure-demo-range",
     name: "demoRangeForShifts: today → last future shift",
+    description:
+      "בודק שטווח הדמו נגזר נכון: מתחיל היום ומסתיים במשמרת העתידית האחרונה.",
     category: "pure",
     run: testDemoRange,
   },
   {
     id: "pure-fairness-demo-run",
     name: "runFairnessDemo: re-staffs a memberless group's shifts fairly, honors holidays + אילוצים (demo data)",
+    description:
+      "בודק שהרצת הדמו מחלקת מחדש את המשמרות של הקבוצה ללא פעיל באופן הוגן: כולם בטווח, החבר הלא־פעיל מקבל 0, האילוצים נשמרים, כל משמרת יתומה מאוישת מחדש ופער המשמרות בין הפעילים קטן.",
     category: "pure",
     run: testFairnessDemoRun,
   },
