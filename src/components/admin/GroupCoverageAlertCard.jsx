@@ -18,6 +18,7 @@ export default function GroupCoverageAlertCard({ alerts = [], onOpenDemo }) {
 
   return (
     <div
+      data-tour="group-alert-card"
       className="rounded-2xl border-2 border-red-300 bg-red-50 p-4 shadow-sm"
       dir="rtl"
     >
@@ -63,6 +64,7 @@ export default function GroupCoverageAlertCard({ alerts = [], onOpenDemo }) {
 
           <Button
             onClick={onOpenDemo}
+            data-tour="group-alert-fix"
             className="mt-3 h-9 rounded-xl bg-red-600 hover:bg-red-700 text-white gap-2 text-xs"
           >
             <PlayCircle className="w-4 h-4" />

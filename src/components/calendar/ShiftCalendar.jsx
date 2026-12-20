@@ -180,37 +180,23 @@ export default function ShiftCalendar() {
   }, []);
 
   // Lets the guided walkthrough (AppTour in Home.jsx) open the real menus and
-  // creation modals so it can spotlight their actual buttons. This only toggles
-  // UI state and feeds demo shifts (TOUR_DEMO_*) when `demo` is set; it never
-  // creates/updates/deletes any entity, the demo modals' data queries are gated
-  // on !demoMode, and the tour renders a full-screen click-blocker above every
-  // overlay so no action button (request/accept/gift/head-to-head/confirm) can
-  // fire during the tour. `detail.open` selects the surface to show:
-  //   "kpi"           → the KPI request list on a given tab
-  //   "switchflow"    → the multi-shift switch band
-  //   "details-other" → ShiftDetailsModal on someone else's shift (h2h + gift);
-  //                      pass giftConfirm:true to also pop the gift-confirm step
-  //   "details-own"   → ShiftDetailsModal on the viewer's own shift (request)
-  //   "action"        → ShiftActionModal (admin quick actions)
-  //   "request"       → SwapRequestModal; pass requestType:"partial" for the
-  //                      partial (windowed) form, else the full form
-  //   "h2h-select"    → HeadToHeadSelectorModal (pick one of my shifts to offer)
-  //   "accept"        → AcceptSwapModal (join a partial gap)
-  //   null            → close everything.
+  // modals so it can spotlight their actual buttons. This only toggles UI state
+  // and feeds demo shifts (TOUR_DEMO_*) when `demo` is set; it never creates,
+  // updates or deletes an entity, the demo modals' data queries are gated on
+  // !demoMode, and the tour renders a full-screen click-blocker above every
+  // overlay so no action button can fire during the tour. `detail.open`:
+  //   "kpi" | "switchflow" | "details-other" (+giftConfirm) | "details-own" |
+  //   "action" | "request" (+requestType:"partial") | "h2h-select" | "accept" |
+  //   "admin" (+adminTab) | null → close everything.
   useEffect(() => {
     const handleTourControl = (e) => {
-      const { open, kpiType, kpiTab, demo, requestType, giftConfirm, flowStep } =
+      const { open, kpiType, kpiTab, demo, requestType, giftConfirm, flowStep, adminTab } =
         e.detail || {};
       // Reset every tour-driven surface first so each step is a clean,
       // idempotent request for exactly the state it wants.
-      setShowKPIListModal(false);
-      setShowDetailsModal(false);
-      setShowActionModal(false);
-      setShowSwapRequestModal(false);
-      setShowAcceptSwapModal(false);
-      setShowHeadToHeadSelector(false);
-      setTourGiftConfirm(false);
-      setSwitchFlow(null);
+      setShowKPIListModal(false); setShowDetailsModal(false); setShowActionModal(false);
+      setShowSwapRequestModal(false); setShowAcceptSwapModal(false); setShowHeadToHeadSelector(false);
+      setShowAdminSettings(false); setTourGiftConfirm(false); setSwitchFlow(null);
       setTourDemo(!!demo);
       // Rebuilt each event so the demo shifts are always dated to today (see
       // buildTourDemoShifts) — keeps date-gated buttons like "הצע מתנה" present.
@@ -222,25 +208,23 @@ export default function ShiftCalendar() {
           setKpiOpenSeq((n) => n + 1);
           setShowKPIListModal(true);
           break;
+        case "admin":
+          // Settings modal on the requested tab (the walkthrough's alert card).
+          setAdminSettingsTab(adminTab || "distribution");
+          setShowAdminSettings(true);
+          break;
         case "switchflow":
-          // flowStep:"target" jumps the band to its second stage with demo
-          // selections seeded (one own shift already picked, one target shift
-          // chosen) so the target-stage title and "אישור ושליחה" button show as
-          // they really appear; otherwise the empty first ("own") stage.
+          // flowStep:"target" seeds one own + one target shift so the band's
+          // second stage (title + "אישור ושליחה") shows as it really appears.
           setSwitchFlow(
             flowStep === "target"
-              ? {
-                  step: "target",
-                  ownShiftIds: ["tour-own"],
-                  targetShiftIds: ["tour-other"],
-                }
+              ? { step: "target", ownShiftIds: ["tour-own"], targetShiftIds: ["tour-other"] }
               : { step: "own", ownShiftIds: [], targetShiftIds: [] },
           );
           break;
         case "details-other":
+          // giftConfirm → also pop the gift confirmation dialog (מתנה step).
           setSelectedShift(demoShifts.otherShift);
-          // giftConfirm → also pop the gift confirmation dialog on top of the
-          // details modal (the "מתנה" send step).
           setTourGiftConfirm(!!giftConfirm);
           setShowDetailsModal(true);
           break;
@@ -254,14 +238,11 @@ export default function ShiftCalendar() {
           break;
         case "request":
           setSelectedShift(demoShifts.ownShift);
-          setSwapRequestInitialType(
-            requestType === "partial" ? "partial" : "full",
-          );
+          setSwapRequestInitialType(requestType === "partial" ? "partial" : "full");
           setShowSwapRequestModal(true);
           break;
         case "h2h-select":
-          // Head-to-head selector, opened against someone else's shift, with a
-          // demo list of "my shifts" to offer in exchange.
+          // Head-to-head selector against someone else's shift.
           setSelectedShift(demoShifts.otherShift);
           setShowHeadToHeadSelector(true);
           break;
@@ -281,21 +262,10 @@ export default function ShiftCalendar() {
   // Lock background scrolling while any modal/menu is open, so only the
   // open overlay scrolls — not the calendar behind it.
   const anyModalOpen =
-    showSwapRequestModal ||
-    showAddShiftModal ||
-    showAcceptSwapModal ||
-    showActionModal ||
-    showEditRoleModal ||
-    showDetailsModal ||
-    showAdminSettings ||
-    showHallOfFame ||
-    showFairnessMatrix ||
-    showHelpSupport ||
-    showLogoutConfirm ||
-    showSuccessModal ||
-    showHeadToHeadSelector ||
-    showHeadToHeadApproval ||
-    showKPIListModal;
+    showSwapRequestModal || showAddShiftModal || showAcceptSwapModal || showActionModal ||
+    showEditRoleModal || showDetailsModal || showAdminSettings || showHallOfFame ||
+    showFairnessMatrix || showHelpSupport || showLogoutConfirm || showSuccessModal ||
+    showHeadToHeadSelector || showHeadToHeadApproval || showKPIListModal;
   useScrollLock(anyModalOpen);
 
   // --- DEBUG LOGS (Internal Only, Hidden from UI) ---

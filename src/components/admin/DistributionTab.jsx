@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { format, addDays, subMonths } from "date-fns";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -47,6 +47,8 @@ import { deleteShiftsInRange } from "@/lib/shiftDeletion";
 import { runThrottled } from "@/lib/runThrottled";
 import { activeMemberSerialIdOnDate, todayKey } from "@/lib/utils";
 import { findGroupCoverageAlerts } from "@/lib/groupCoverageAlerts";
+import { buildGroupAlertDemoWorld } from "@/lib/groupAlertDemoWorld";
+import { getTourUiState, subscribeTourUiState } from "@/lib/tourUiState";
 import { toast } from "sonner";
 
 /**
@@ -866,6 +868,30 @@ export default function DistributionTab({
       }),
     [shifts, people, activeGroupBySymbol],
   );
+
+  // Unit-test walkthrough (src/lib/testing/demoTours.js): "before" shows
+  // synthetic alerts built from an in-memory copy of the real data — nothing is
+  // written — and "after" shows the fixed state.
+  const [tourAlertDemo, setTourAlertDemo] = useState(
+    () => getTourUiState().demoGroupAlert,
+  );
+  useEffect(
+    () =>
+      subscribeTourUiState((state) => setTourAlertDemo(state.demoGroupAlert)),
+    [],
+  );
+  const demoAlerts = useMemo(
+    () =>
+      tourAlertDemo
+        ? buildGroupAlertDemoWorld({
+            shifts,
+            people,
+            shiftGroups: [...activeGroupBySymbol.values()],
+          }).alerts
+        : [],
+    [tourAlertDemo, shifts, people, activeGroupBySymbol],
+  );
+  const shownAlerts = tourAlertDemo === "before" ? demoAlerts : groupAlerts;
 
   // Approving the demo writes its schedule in place of the range's shifts.
   const handleDemoApply = (demo) => {

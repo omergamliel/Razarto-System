@@ -9,6 +9,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, ChevronLeft } from "lucide-react";
 import ShiftCalendar from "@/components/calendar/ShiftCalendar";
 import NotificationSidebar from "@/components/sidebar/NotificationSidebar";
+import { setTourUiState } from "@/lib/tourUiState";
 
 // ---------------------------------------------------------------------------
 // App walkthrough — "סיור באתר"
@@ -437,6 +438,13 @@ function getEl(selector) {
 // Drive the app's real menus for a step (or close everything when step is null):
 // the KPI list / switch band (ShiftCalendar) and the notifications panel.
 function applyStepUI(step) {
+  // Demo-only UI state the spotlighted surfaces read when they mount: the red
+  // counter on the settings icon, and the distribution tab's before/after alert
+  // card (see src/lib/tourUiState.js). Reset on every step, cleared on stop.
+  setTourUiState({
+    badge: step?.control?.badge || 0,
+    demoGroupAlert: step?.control?.demoGroupAlert || null,
+  });
   window.dispatchEvent(
     new CustomEvent(TOUR_CONTROL_EVENT, {
       detail: step?.control || { open: null },
@@ -453,6 +461,9 @@ function applyStepUI(step) {
         open: !!step?.notif,
         demo: !!step?.notif,
         ids: step?.notifIds || null,
+        // Whole messages (already built from the real generator) for the
+        // unit-test walkthroughs; `ids` narrows the fixed demo catalog instead.
+        messages: step?.notifMessages || null,
       },
     }),
   );
@@ -497,10 +508,15 @@ function AppTour() {
   // Launch: a step is "live" if its target exists now, or if it opens its own
   // menu (control) — those targets mount a moment later and are polled for.
   useEffect(() => {
-    const onStart = () => {
+    const onStart = (event) => {
+      // The unit-test demos (src/lib/testing/demoTours.js) hand over their own
+      // step list; without one the full app tour runs.
+      const requested = Array.isArray(event?.detail?.steps)
+        ? event.detail.steps
+        : TOUR_STEPS;
       // A step is live if its target exists now, or if it opens its own surface
       // (control / notif) whose target mounts a moment later and is polled for.
-      const live = TOUR_STEPS.filter(
+      const live = requested.filter(
         (s) => s.control || s.notif || getEl(s.selector),
       );
       if (live.length === 0) return;

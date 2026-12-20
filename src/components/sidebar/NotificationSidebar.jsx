@@ -192,6 +192,9 @@ export default function NotificationSidebar() {
   // one message that belongs to the process/perspective a step is explaining.
   const [tourDemo, setTourDemo] = useState(false);
   const [tourIds, setTourIds] = useState(null);
+  // Whole messages handed over by the unit-test walkthroughs (already built from
+  // the real notification generator), so the demo shows the product's own text.
+  const [tourMessages, setTourMessages] = useState(null);
 
   useEffect(() => subscribe(setMessages), []);
 
@@ -203,6 +206,9 @@ export default function NotificationSidebar() {
       setIsOpen(!!e.detail?.open);
       setTourDemo(!!e.detail?.demo);
       setTourIds(Array.isArray(e.detail?.ids) ? e.detail.ids : null);
+      setTourMessages(
+        Array.isArray(e.detail?.messages) ? e.detail.messages : null,
+      );
     };
     window.addEventListener("razarto:tour-notif", handler);
     return () => window.removeEventListener("razarto:tour-notif", handler);
@@ -213,11 +219,13 @@ export default function NotificationSidebar() {
 
   // In demo mode: either the full catalog (overview steps) or, when the step
   // named specific ids, exactly those messages in the given order.
-  const demoFeed = tourIds
-    ? tourIds
-        .map((id) => DEMO_MESSAGES.find((m) => m.id === id))
-        .filter(Boolean)
-    : DEMO_MESSAGES;
+  const demoFeed = tourMessages
+    ? tourMessages
+    : tourIds
+      ? tourIds
+          .map((id) => DEMO_MESSAGES.find((m) => m.id === id))
+          .filter(Boolean)
+      : DEMO_MESSAGES;
   const displayMessages = tourDemo ? demoFeed : messages;
   const count = displayMessages.length;
 

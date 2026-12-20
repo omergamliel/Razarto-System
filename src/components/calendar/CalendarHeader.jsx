@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   ChevronRight,
@@ -20,6 +20,7 @@ import { toast } from "sonner";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useGroupCoverageAlerts } from "@/hooks/useGroupCoverageAlerts";
 import { useSystemSettings } from "@/hooks/useAuthorizedPerson";
+import { getTourUiState, subscribeTourUiState } from "@/lib/tourUiState";
 
 export default function CalendarHeader({
   currentDate,
@@ -42,6 +43,15 @@ export default function CalendarHeader({
   // Groups with future shifts but no active member — the red signal on the
   // settings icon below (the alert itself lives in the distribution tab).
   const groupAlerts = useGroupCoverageAlerts(!!isAdmin);
+
+  // The unit-test walkthrough pins a demo counter here so the badge can be shown
+  // even when the real data has no memberless group (see tourUiState.js).
+  const [tourBadge, setTourBadge] = useState(0);
+  useEffect(() => {
+    setTourBadge(getTourUiState().badge);
+    return subscribeTourUiState((state) => setTourBadge(state.badge));
+  }, []);
+  const alertCount = Math.max(groupAlerts.length, tourBadge);
 
   // --- פונקציה לברכה דינמית לפי שעה ---
   const getTimeBasedGreeting = () => {
@@ -245,10 +255,11 @@ export default function CalendarHeader({
               {isAdmin && (
                 <button
                   onClick={onOpenAdminSettings}
+                  data-tour="admin-settings"
                   className="group relative p-2 rounded-xl hover:bg-blue-50 border border-transparent hover:border-blue-100 transition-all duration-200"
                   title={
-                    groupAlerts.length > 0
-                      ? `לוח ניהול — ${groupAlerts.length} התראות שיבוץ`
+                    alertCount > 0
+                      ? `לוח ניהול — ${alertCount} התראות שיבוץ`
                       : "לוח ניהול"
                   }
                 >
@@ -259,9 +270,9 @@ export default function CalendarHeader({
                   />
                   {/* Red new-alert signal: a group has future shifts but no
                       active member (see groupCoverageAlerts.js). */}
-                  {groupAlerts.length > 0 && (
+                  {alertCount > 0 && (
                     <span className="absolute -top-0.5 -right-0.5 flex items-center justify-center min-w-[1.05rem] h-[1.05rem] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold leading-none border-2 border-white">
-                      {groupAlerts.length > 9 ? "9+" : groupAlerts.length}
+                      {alertCount > 9 ? "9+" : alertCount}
                     </span>
                   )}
                 </button>
