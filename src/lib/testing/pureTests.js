@@ -1156,37 +1156,58 @@ function testWhatsappShiftLines() {
 export const pureTests = [
   {
     id: "pure-resolve-swap-type",
-    name: "resolveSwapType: full vs. partial detection",
+    name: "זיהוי סוג הבקשה",
+    description: "resolveSwapType: full vs. partial detection",
+    explanation:
+      'בודק מתי בקשת החלפה נחשבת "משמרת מלאה" ומתי "החלפה חלקית" — לפי השעות שנבחרו לכיסוי.',
     category: "pure",
     run: testResolveSwapType,
   },
   {
     id: "pure-whatsapp-shift-lines",
-    name: "whatsappTemplates: multi-shift listing (non-contiguous) + WhatsApp-safe emoji",
+    name: "ניסוח רשימת משמרות לוואטסאפ",
+    description:
+      "whatsappTemplates: multi-shift listing (non-contiguous) + WhatsApp-safe emoji",
+    explanation:
+      "בודק שההודעה בוואטסאפ מציגה כמה משמרות לא רצופות נכון — כל משמרת בשורה נפרדת עם תאריך ושעות — ושאינה משתמשת באימוג'ים מורכבים שנשברים בוואטסאפ.",
     category: "pure",
     run: testWhatsappShiftLines,
   },
   {
     id: "pure-subtract-segments",
-    name: "subtractSegments: overlap/gap math",
+    name: "חישוב השעות שנותרו",
+    description: "subtractSegments: overlap/gap math",
+    explanation:
+      "כשמישהו מכסה חלק מהמשמרת, הבדיקה מוודאת שהמערכת מחסירה את הקטע המכוסה ומחזירה רק את הקטעים שעדיין פנויים.",
     category: "pure",
     run: testSubtractSegments,
   },
   {
     id: "pure-compute-coverage-summary",
-    name: "computeCoverageSummary: missing segments",
+    name: "סיכום כיסוי המשמרת",
+    description: "computeCoverageSummary: missing segments",
+    explanation:
+      "בודק שסיכום הכיסוי מזהה נכון אילו שעות עדיין חסרות, גם כשהכיסוי מורכב מכמה קטעים.",
     category: "pure",
     run: testComputeCoverageSummary,
   },
   {
     id: "pure-resolve-ownership",
-    name: "resolveOwnerId / coverage layering: assignment owns, cover overlaps window",
+    name: "מי אחראי על המשמרת",
+    description:
+      "resolveOwnerId / coverage layering: assignment owns, cover overlaps window",
+    explanation:
+      "בודק מי נחשב בעל המשמרת: השיבוץ הבסיסי קובע את הבעלים, וכיסוי חופף מעביר אחריות רק בתוך חלון השעות שלו.",
     category: "pure",
     run: testResolveOwnership,
   },
   {
     id: "pure-distribute-shifts",
-    name: "distributeShifts: weekly cap, togetherness, no-touch, empty-people",
+    name: "חלוקה הוגנת של משמרות",
+    description:
+      "distributeShifts: weekly cap, togetherness, no-touch, empty-people",
+    explanation:
+      "בודק את מנוע החלוקה: משמרת אחת לאדם בשבוע, שישי-שבת תמיד יחד לאותו אדם, משמרות קיימות לא נגעות, וגם מצב שבו אין אנשים לא מפיל את המערכת.",
     category: "pure",
     run: testDistributeShifts,
   },
@@ -1195,37 +1216,61 @@ export const pureTests = [
   ...notificationTests,
   {
     id: "pure-compute-notification-events",
-    name: "computeNotificationEvents: relevant-to-me detection + fingerprint stability",
+    name: "אילו הודעות מיועדות לי",
+    description:
+      "computeNotificationEvents: relevant-to-me detection + fingerprint stability",
+    explanation:
+      "בודק שמרכז ההודעות מציג לכל משתמש רק את ההודעות שמיועדות לו, ושהודעה חוזרת מזוהה לפי טביעת אצבע ולא נוצרת פעמיים.",
     category: "pure",
     run: testComputeNotificationEvents,
   },
   {
     id: "pure-active-group-member",
-    name: "isActiveGroupMember: own-group-scoped active rule (lingering/stale/duplicate rows)",
+    name: "חבר פעיל בקבוצה",
+    description:
+      "isActiveGroupMember: own-group-scoped active rule (lingering/stale/duplicate rows)",
+    explanation:
+      "בודק שחבר נחשב פעיל רק אם רשומת הקבוצה שלו מסומנת פעילה ומספר המשתמש שלה הוא שלו — כך רשומות ישנות או כפולות לא מקנות הרשאה.",
     category: "pure",
     run: testActiveGroupMember,
   },
   {
     id: "pure-scheduled-switch",
-    name: "activeMemberSerialIdOnDate / isActiveGroupMemberOnDate: scheduled active-member switch resolves per date",
+    name: "החלפה מתוזמנת של חבר פעיל",
+    description:
+      "activeMemberSerialIdOnDate / isActiveGroupMemberOnDate: scheduled active-member switch resolves per date",
+    explanation:
+      "בודק שהחלפה מתוזמנת נכנסת לתוקף בתאריך שלה: לפני התאריך החבר הקודם פעיל, וממנו והלאה החבר הנכנס — או שאף אחד, בכיבוי מתוזמן.",
     category: "pure",
     run: testScheduledSwitch,
   },
   {
     id: "pure-shift-action-flags",
-    name: "deriveShiftActionFlags: swap/gift/offer/cover buttons at every stage (+ absent when they don't belong)",
+    name: "כפתורי הפעולה על משמרת",
+    description:
+      "deriveShiftActionFlags: swap/gift/offer/cover buttons at every stage (+ absent when they don't belong)",
+    explanation:
+      "בודק אילו כפתורים מוצגים על משמרת בכל שלב — בקשת החלפה, מתנה, הצעה או כיסוי — ושהם נעלמים כשלא מתאימים, למשל במשמרת מהעבר.",
     category: "pure",
     run: testShiftActionFlags,
   },
   {
     id: "pure-request-item-buttons",
-    name: "deriveRequestItemButtons: exact KPI-row button set per role (accept/cancel/take/gift)",
+    name: "כפתורים בשורת בקשה",
+    description:
+      "deriveRequestItemButtons: exact KPI-row button set per role (accept/cancel/take/gift)",
+    explanation:
+      "בודק שכל שורה ברשימת הבקשות מציגה בדיוק את הכפתורים שמתאימים לתפקיד המשתמש: קבלה, ביטול, לקיחה או קבלת מתנה.",
     category: "pure",
     run: testRequestItemButtons,
   },
   {
     id: "pure-request-tab-membership",
-    name: "filterRequestsForSwapTab / filterPartialGapsForTab: KPI tab membership + gift privacy",
+    name: "לאיזו לשונית שייכת כל בקשה",
+    description:
+      "filterRequestsForSwapTab / filterPartialGapsForTab: KPI tab membership + gift privacy",
+    explanation:
+      'בודק שכל בקשה מופיעה בלשונית הנכונה ("כל הבקשות", "הבקשות שלי", "בקשות אליי", "הפערים שלי") ושהצעת מתנה נשארת פרטית בין הצדדים.',
     category: "pure",
     run: testRequestTabMembership,
   },

@@ -198,8 +198,10 @@ function testFairnessDemoRun() {
 export const groupAlertDemoTests = [
   {
     id: "pure-group-coverage-alerts",
-    name: "findGroupCoverageAlerts: future shifts with no active member (deactivated / scheduled)",
+    name: "קבוצה ללא משתמש פעיל",
     description:
+      "findGroupCoverageAlerts: future shifts with no active member (deactivated / scheduled)",
+    explanation:
       "בודק שקבוצה שיש לה משמרות עתידיות ואין בה משתמש פעיל מזוהה כהתראה (עם מספר המשמרות וטווח התאריכים), שמשמרות מהעבר אינן נספרות, שהפעלת חבר מבטלת את ההתראה, ושכיבוי מתוזמן מתריע רק על המשמרות שאחרי התאריך.",
     category: "pure",
     demo: "group-coverage",
@@ -207,16 +209,19 @@ export const groupAlertDemoTests = [
   },
   {
     id: "pure-demo-range",
-    name: "demoRangeForShifts: today → last future shift",
-    description:
+    name: "טווח תאריכים לדמו",
+    description: "demoRangeForShifts: today → last future shift",
+    explanation:
       "בודק שטווח הדמו נגזר נכון: מתחיל היום ומסתיים במשמרת העתידית האחרונה.",
     category: "pure",
     run: testDemoRange,
   },
   {
     id: "pure-fairness-demo-run",
-    name: "runFairnessDemo: re-staffs a memberless group's shifts fairly, honors holidays + אילוצים (demo data)",
+    name: "הרצת דמו לחלוקה הוגנת",
     description:
+      "runFairnessDemo: re-staffs a memberless group's shifts fairly, honors holidays + אילוצים (demo data)",
+    explanation:
       "בודק שהרצת הדמו מחלקת מחדש את המשמרות של הקבוצה ללא פעיל באופן הוגן: כולם בטווח, החבר הלא־פעיל מקבל 0, האילוצים נשמרים, כל משמרת יתומה מאוישת מחדש ופער המשמרות בין הפעילים קטן.",
     category: "pure",
     run: testFairnessDemoRun,

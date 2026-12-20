@@ -28,11 +28,10 @@ import {
   runDataTest,
 } from "@/lib/testing/testRunner";
 import {
-  buildConstraintThresholdDemo,
-  buildGroupCoverageDemo,
-} from "@/lib/testing/demoScenarios";
+  buildConstraintThresholdTour,
+  buildGroupCoverageTour,
+} from "@/lib/testing/demoTours";
 import TestResultRow from "./TestResultRow";
-import UnitTestDemoModal from "./UnitTestDemoModal";
 
 // Settings → "בדיקות מערכת".
 //
@@ -53,7 +52,6 @@ export default function TestsTab({
   // { testId } for a single data test, { all: true } for the whole data suite.
   const [gate, setGate] = useState(null);
   const [showDataTests, setShowDataTests] = useState(false);
-  const [demo, setDemo] = useState(null);
 
   const store = (result) =>
     setResults((prev) => ({ ...prev, [result.id]: result }));
@@ -111,33 +109,19 @@ export default function TestsTab({
     queryClient.invalidateQueries(["authorized-people"]);
   };
 
-  // Builds an in-memory demo world from the real data — read-only.
+  // Launches the unit test's walkthrough over the real app screens (the same
+  // overlay as "סיור באתר"). The steps are built from the real data, read-only.
   const openDemo = (kind) => {
-    try {
-      if (kind === "group-coverage") {
-        setDemo(buildGroupCoverageDemo({ shifts, people, shiftGroups }));
-      } else if (kind === "constraint-threshold") {
-        setDemo(
-          buildConstraintThresholdDemo({
+    const steps =
+      kind === "group-coverage"
+        ? buildGroupCoverageTour({ shifts, people, shiftGroups })
+        : buildConstraintThresholdTour({
             people,
             threshold: considerationThreshold,
-          }),
-        );
-      }
-    } catch (error) {
-      setDemo({
-        title: "לא ניתן להריץ את הדמו",
-        subtitle: null,
-        steps: [
-          {
-            title: "שגיאה",
-            description: error?.message || String(error),
-            tone: "alert",
-            items: [],
-          },
-        ],
-      });
-    }
+          });
+    window.dispatchEvent(
+      new CustomEvent("razarto:start-tour", { detail: { steps } }),
+    );
   };
 
   return (
@@ -154,7 +138,8 @@ export default function TestsTab({
               בדיקות היחידה מריצות פונקציות לוגיות על נתוני דמו בלבד — הן אינן
               קוראות ואינן כותבות שום רשומה בישויות, ולכן אינן משנות נתוני אמת.
               אפשר להריץ כל בדיקה בנפרד, וללחוץ על החץ כדי לראות מה נבדק ואילו
-              שלבים עברו או נכשלו.
+              שלבים עברו או נכשלו. בדיקות שמופיע לצידן כפתור "סיור" מריצות סיור
+              מודרך על המערכת עצמה — צעד אחר צעד, בלי שינוי נתונים.
             </p>
           </div>
           <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
@@ -291,11 +276,6 @@ export default function TestsTab({
         </DialogContent>
       </Dialog>
 
-      <UnitTestDemoModal
-        open={!!demo}
-        scenario={demo}
-        onClose={() => setDemo(null)}
-      />
     </div>
   );
 }

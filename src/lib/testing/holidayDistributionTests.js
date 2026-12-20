@@ -78,7 +78,11 @@ function testHolidayGroupShares() {
 export const holidayDistributionTests = [
   {
     id: "pure-holiday-group-shares",
-    name: "distributeShifts: chag shares (≤2 days, Fri+Sat together) + weekly cap",
+    name: "חלוקת חגים בין חברי הקבוצה",
+    description:
+      "distributeShifts: chag shares (≤2 days, Fri+Sat together) + weekly cap",
+    explanation:
+      "בודק שחלוקת החגים שומרת על גוש החג (עד יומיים, שישי-שבת יחד), מחלקת אותו בין אנשים שונים, ולא עוברת על מגבלת משמרת אחת לאדם בשבוע.",
     category: "pure",
     run: testHolidayGroupShares,
   },

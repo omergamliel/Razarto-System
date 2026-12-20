@@ -132,8 +132,10 @@ function testGroupCoverageNotification() {
 export const notificationTests = [
   {
     id: "pure-threshold-single-message",
-    name: "computeNotificationEvents: one general constraint-quota message",
+    name: "הודעה כללית אחת על חריגת אילוצים",
     description:
+      "computeNotificationEvents: one general constraint-quota message",
+    explanation:
       "בודק שהודעת 'חריגה ממכסת האילוצים' מוצגת למנהל כהודעה כללית אחת — גם כשכמה עובדים חורגים — שהיא יציבה בהרצה חוזרת, שאין הודעה מתחת לסף ושאינה מוצגת למי שאינו מנהל.",
     category: "pure",
     demo: "constraint-threshold",
@@ -141,8 +143,9 @@ export const notificationTests = [
   },
   {
     id: "pure-group-coverage-notification",
-    name: "computeNotificationEvents: memberless group raises one popup",
-    description:
+    name: "פופ־אפ על קבוצה ללא משתמש פעיל",
+    description: "computeNotificationEvents: memberless group raises one popup",
+    explanation:
       "בודק שהתראת 'קבוצה ללא משתמש פעיל' הופכת להודעת פופ־אפ אחת למנהל, עם כפתור שמפתח את לשונית חלוקת המשמרות, ושאינה מוצגת למשתמש רגיל.",
     category: "pure",
     run: testGroupCoverageNotification,

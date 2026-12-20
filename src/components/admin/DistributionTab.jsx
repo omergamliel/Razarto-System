@@ -30,6 +30,7 @@ import DeleteShiftsRangeSection from "@/components/admin/DeleteShiftsRangeSectio
 import DistributionPreviewModal from "@/components/admin/DistributionPreviewModal";
 import DistributionDemoModal from "@/components/admin/DistributionDemoModal";
 import GroupCoverageAlertCard from "@/components/admin/GroupCoverageAlertCard";
+import GroupCoverageFixedNotice from "@/components/admin/GroupCoverageFixedNotice";
 import UserComboBox from "@/components/admin/UserComboBox";
 import { buildHolidayUserPool } from "@/components/admin/distributionHolidayPool";
 import { distributeShifts } from "@/components/calendar/shiftDistributionAlgorithm";
@@ -908,10 +909,14 @@ export default function DistributionTab({
 
   return (
     <div className="space-y-4 md:space-y-6 overflow-y-auto">
-      <GroupCoverageAlertCard
-        alerts={groupAlerts}
-        onOpenDemo={() => setDemoAlert(groupAlerts[0])}
-      />
+      {tourAlertDemo === "after" ? (
+        <GroupCoverageFixedNotice />
+      ) : (
+        <GroupCoverageAlertCard
+          alerts={shownAlerts}
+          onOpenDemo={() => setDemoAlert(shownAlerts[0])}
+        />
+      )}
 
       <div className="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm">
         <div className="flex items-center justify-between mb-4">

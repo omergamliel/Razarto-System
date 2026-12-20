@@ -71,7 +71,10 @@ export default function TestResultRow({
             )}
           </div>
           {test.description && (
-            <p className="text-xs text-gray-500 mt-0.5 line-clamp-2">
+            <p
+              className="text-xs text-gray-500 mt-0.5 line-clamp-2 text-left"
+              dir="ltr"
+            >
               {test.description}
             </p>
           )}
@@ -83,9 +86,9 @@ export default function TestResultRow({
             size="sm"
             className="h-8 gap-1 shrink-0 text-xs rounded-lg"
             onClick={() => onOpenDemo(test.demo)}
-            title="הצגת הדמו האינטראקטיבי"
+            title="הפעלת סיור מודרך צעד-אחר-צעד על המערכת"
           >
-            <Sparkles className="w-3.5 h-3.5" /> דמו
+            <Sparkles className="w-3.5 h-3.5" /> סיור
           </Button>
         )}
 
@@ -123,12 +126,26 @@ export default function TestResultRow({
         <div className="border-t border-gray-100 px-3 py-2.5 space-y-2 bg-white/70 rounded-b-xl">
           <div>
             <p className="text-[11px] font-semibold text-gray-500 mb-0.5">
-              מה נבדק
+              מה נבדק (באנגלית)
             </p>
-            <p className="text-xs text-gray-700 leading-relaxed">
+            <p
+              className="text-xs text-gray-700 leading-relaxed text-left"
+              dir="ltr"
+            >
               {test.description || test.name}
             </p>
           </div>
+
+          {test.explanation && (
+            <div>
+              <p className="text-[11px] font-semibold text-gray-500 mb-0.5">
+                הסבר
+              </p>
+              <p className="text-xs text-gray-600 leading-relaxed">
+                {test.explanation}
+              </p>
+            </div>
+          )}
 
           {!result && !isRunning && (
             <p className="text-xs text-gray-400">
