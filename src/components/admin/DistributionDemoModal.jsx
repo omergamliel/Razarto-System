@@ -17,6 +17,8 @@ import {
 } from "@/lib/holidayRanges";
 import { demoRangeForShifts, runFairnessDemo } from "@/lib/distributionDemo";
 import DistributionDemoFairnessTable from "./DistributionDemoFairnessTable";
+import DistributionDemoPicks from "./DistributionDemoPicks";
+import DistributionDemoShifts from "./DistributionDemoShifts";
 
 const formatIL = (iso) => {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || "").slice(0, 10));
@@ -183,6 +185,21 @@ export default function DistributionDemoModal({
                 </div>
               )}
 
+              <div data-tour="alert-fix-shifts">
+                <DistributionDemoShifts
+                  shifts={shifts}
+                  people={people}
+                  range={result}
+                />
+              </div>
+
+              <div data-tour="alert-fix-picks">
+                <DistributionDemoPicks
+                  assignments={result.assignments}
+                  people={people}
+                />
+              </div>
+
               <div
                 data-tour="alert-fix-fairness"
                 className="bg-white rounded-xl border border-gray-100 shadow-sm p-2.5"
@@ -231,6 +248,7 @@ export default function DistributionDemoModal({
             <Button
               variant="outline"
               onClick={rerun}
+              data-tour="alert-fix-rerun"
               disabled={isRunning || isApplying}
               className="flex-1 sm:flex-none rounded-xl gap-2 border-blue-300 text-blue-700 hover:bg-blue-50 hover:text-blue-800"
             >

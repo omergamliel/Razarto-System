@@ -681,20 +681,68 @@ function AppTour() {
     <AnimatePresence>
       <div
         className="fixed inset-0 font-sans"
-        // pointerEvents is set explicitly (not just left to default) because some
-        // steps open a Radix modal dialog (e.g. the gift confirmation) — a modal
-        // Radix layer sets `pointer-events: none` on <body> while open, which the
-        // tour subtree would otherwise INHERIT, leaving the "הבא"/close buttons
-        // and the click-to-advance mask dead. Re-asserting `auto` on our own root
-        // overrides that inheritance so the tour stays clickable above any dialog.
-        style={{ zIndex: 100000, pointerEvents: "auto" }}
+        // pointerEvents is set explicitly (not left to default): the root is
+        // "none" so an `interactive` step's spotlight stays clickable, while
+        // every piece that must react (blocker pieces, box) re-asserts "auto".
+        // That also keeps them alive over a Radix modal, whose layer sets
+        // `pointer-events: none` on <body> — a value the tour subtree would
+        // otherwise inherit, leaving its buttons dead.
+        style={{ zIndex: 100000, pointerEvents: "none" }}
         dir="rtl"
         aria-live="polite"
       >
         {/* Click-blocker: swallows interaction with the app underneath so the
             tour stays in control (and no menu action can fire). Clicking the
-            dark area advances the tour. */}
-        <div className="absolute inset-0" onClick={next} />
+            dark area advances the tour. An `interactive` step leaves the
+            spotlighted element itself clickable — the blocker is split into
+            four pieces around it — so a control such as "הרצה מחדש" can be
+            tried without leaving the tour. */}
+        {step.interactive && rect ? (
+          <>
+            <div
+              className="absolute left-0 right-0 top-0"
+              style={{
+                pointerEvents: "auto",
+                height: Math.max(0, rect.top - HIGHLIGHT_PAD),
+              }}
+              onClick={next}
+            />
+            <div
+              className="absolute left-0 right-0 bottom-0"
+              style={{
+                pointerEvents: "auto",
+                top: rect.top + rect.height + HIGHLIGHT_PAD,
+              }}
+              onClick={next}
+            />
+            <div
+              className="absolute left-0"
+              style={{
+                pointerEvents: "auto",
+                top: rect.top - HIGHLIGHT_PAD,
+                height: rect.height + HIGHLIGHT_PAD * 2,
+                width: Math.max(0, rect.left - HIGHLIGHT_PAD),
+              }}
+              onClick={next}
+            />
+            <div
+              className="absolute right-0"
+              style={{
+                pointerEvents: "auto",
+                top: rect.top - HIGHLIGHT_PAD,
+                height: rect.height + HIGHLIGHT_PAD * 2,
+                left: rect.left + rect.width + HIGHLIGHT_PAD,
+              }}
+              onClick={next}
+            />
+          </>
+        ) : (
+          <div
+            className="absolute inset-0"
+            style={{ pointerEvents: "auto" }}
+            onClick={next}
+          />
+        )}
 
         {/* Spotlight + transparent-black mask (the big box-shadow is the mask). */}
         {rect && (
@@ -724,6 +772,7 @@ function AppTour() {
           animate={{ opacity: tipPos ? 1 : 0, y: tipPos ? 0 : 8 }}
           className="absolute bg-white rounded-2xl shadow-2xl border border-gray-100 p-5"
           style={{
+            pointerEvents: "auto",
             fontFamily: FONT_STACK,
             width: TIP_WIDTH,
             maxWidth: "calc(100vw - 32px)",
