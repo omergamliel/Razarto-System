@@ -88,8 +88,12 @@ export default function DistributionDemoFairnessTable({ rows = [] }) {
                 <Delta value={row.delta} />
               </td>
               {KINDS.map((kind) => (
-                <td key={kind.key} className="px-2 py-1.5 text-center font-mono text-gray-600">
-                  {row.after[kind.key]}
+                <td key={kind.key} className="px-2 py-1.5 text-center font-mono">
+                  <span className="text-gray-400">{row.before[kind.key]}</span>
+                  <span className="text-gray-300 mx-0.5">→</span>
+                  <span className="font-semibold text-gray-800">
+                    {row.after[kind.key]}
+                  </span>
                 </td>
               ))}
               <td className="px-2 py-1.5 text-center font-mono text-gray-600">

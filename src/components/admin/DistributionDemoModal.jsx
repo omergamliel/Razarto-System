@@ -48,6 +48,9 @@ export default function DistributionDemoModal({
   isApplying = false,
   onApply,
   onClose,
+  // Walkthrough mode: the run is fed a demo world and nothing may be written.
+  readOnly = false,
+  fast = false,
 }) {
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
@@ -81,6 +84,9 @@ export default function DistributionDemoModal({
         cholHamoedDates,
         grace: Math.max(0, Math.floor(Number(grace)) || 0),
         seed,
+        // The walkthrough runs a lighter search so the menu answers at once.
+        runs: fast ? 1 : undefined,
+        iterations: fast ? 60000 : undefined,
       });
       setResult(demo);
     } catch (e) {
@@ -115,7 +121,10 @@ export default function DistributionDemoModal({
         closePosition="left-4 top-4"
         className="w-[96vw] sm:max-w-[980px] max-h-[92vh] p-0 gap-0 flex flex-col overflow-hidden text-right"
       >
-        <DialogHeader className="px-4 py-3 border-b border-gray-100 shrink-0 text-right space-y-1">
+        <DialogHeader
+          data-tour="alert-fix-menu"
+          className="px-4 py-3 border-b border-gray-100 shrink-0 text-right space-y-1"
+        >
           <DialogTitle className="flex items-center gap-2 text-base md:text-lg text-gray-800">
             <Wand2 className="w-5 h-5 text-red-600" />
             דמו — חלוקה הוגנת מקסימלית
@@ -174,15 +183,23 @@ export default function DistributionDemoModal({
                 </div>
               )}
 
-              <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-2.5">
+              <div
+                data-tour="alert-fix-fairness"
+                className="bg-white rounded-xl border border-gray-100 shadow-sm p-2.5"
+              >
                 <p className="text-xs font-semibold text-gray-700 mb-1.5 flex items-center gap-1.5">
                   <Scale className="w-3.5 h-3.5 text-blue-600" />
                   הוגנות לכל משתמש — לפני ואחרי
                   <span className="text-[10px] font-normal text-gray-400 mr-1">
-                    לכל תא: כמה משמרות יש היום וכמה יהיו אחרי החלוקה
+                    לכל סוג יום (חג / סופ״ש / חמישי / רגיל): לפני ← אחרי
                   </span>
                 </p>
                 <DistributionDemoFairnessTable rows={result.rows} />
+                <p className="text-[10px] text-gray-500 mt-1.5 leading-relaxed">
+                  המדיניות: איזון נפרד לכל סוג יום (חג, סופ״ש, חמישי, רגיל) לפי
+                  מספר המשמרות באותו סוג, ושמירה על מרווח מהמשמרות הקרובות של מי
+                  שמקבל — כדי שהמשמרות יישארו מפוזרות באופן שווה.
+                </p>
               </div>
 
               <p className="text-[11px] text-gray-500">
@@ -195,9 +212,14 @@ export default function DistributionDemoModal({
 
         <div className="shrink-0 border-t border-gray-100 bg-white px-3 md:px-4 py-3 flex flex-col-reverse sm:flex-row items-center justify-between gap-2">
           <span className="text-[11px] text-gray-500">
-            הדמו אינו כותב דבר — רק אישור משבץ משמרות.
+            {readOnly
+              ? "בסיור המודרך לא נשמר דבר — אפשר להריץ מחדש ולראות חלוקה אחרת."
+              : "הדמו אינו כותב דבר — רק אישור משבץ משמרות."}
           </span>
-          <div className="flex items-center gap-2 w-full sm:w-auto">
+          <div
+            data-tour="alert-fix-actions"
+            className="flex items-center gap-2 w-full sm:w-auto"
+          >
             <Button
               variant="outline"
               onClick={onClose}
@@ -217,7 +239,7 @@ export default function DistributionDemoModal({
             </Button>
             <Button
               onClick={() => result && onApply(result)}
-              disabled={!result || isRunning || isApplying}
+              disabled={!result || isRunning || isApplying || readOnly}
               className="flex-1 sm:flex-none rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white gap-2"
             >
               {isApplying ? (

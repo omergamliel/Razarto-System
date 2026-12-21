@@ -881,18 +881,23 @@ export default function DistributionTab({
       subscribeTourUiState((state) => setTourAlertDemo(state.demoGroupAlert)),
     [],
   );
-  const demoAlerts = useMemo(
+  const demoWorld = useMemo(
     () =>
       tourAlertDemo
         ? buildGroupAlertDemoWorld({
             shifts,
             people,
             shiftGroups: [...activeGroupBySymbol.values()],
-          }).alerts
-        : [],
+          })
+        : null,
     [tourAlertDemo, shifts, people, activeGroupBySymbol],
   );
-  const shownAlerts = tourAlertDemo === "before" ? demoAlerts : groupAlerts;
+  const demoAlerts = demoWorld?.alerts || [];
+  // "menu" = the fix menu (fair-distribution demo) is open over the same
+  // before-state, fed the demo world so it can never write anything.
+  const inTourFix = tourAlertDemo === "menu";
+  const shownAlerts =
+    tourAlertDemo === "before" || inTourFix ? demoAlerts : groupAlerts;
 
   // Approving the demo writes its schedule in place of the range's shifts.
   const handleDemoApply = (demo) => {
@@ -1246,15 +1251,23 @@ export default function DistributionTab({
       )}
 
       <DistributionDemoModal
-        open={!!demoAlert}
-        alert={demoAlert}
-        people={people}
-        shifts={shifts}
-        shiftGroups={[...activeGroupBySymbol.values()]}
-        members={membersBySymbol}
+        open={!!demoAlert || inTourFix}
+        alert={inTourFix ? demoAlerts[0] : demoAlert}
+        people={inTourFix ? demoWorld?.fixPeople || people : people}
+        shifts={inTourFix ? demoWorld?.fixShifts || shifts : shifts}
+        shiftGroups={
+          inTourFix
+            ? demoWorld?.fixGroups || [...activeGroupBySymbol.values()]
+            : [...activeGroupBySymbol.values()]
+        }
+        members={
+          inTourFix ? demoWorld?.fixMembers || new Map() : membersBySymbol
+        }
         holidays={holidays}
         grace={switchGraceDays}
         isApplying={commitMutation.isPending}
+        readOnly={inTourFix}
+        fast={inTourFix}
         onApply={handleDemoApply}
         onClose={() => setDemoAlert(null)}
       />

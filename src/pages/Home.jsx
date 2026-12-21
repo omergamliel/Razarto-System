@@ -538,7 +538,10 @@ function AppTour() {
 
     let cancelled = false;
     let rafId = 0;
-    let tries = 0;
+    // A step whose surface mounts asynchronously (the fix menu computes its fair
+    // run first) can ask for a longer wait with `waitMs`.
+    const startedAt = performance.now();
+    const deadline = current.waitMs || 1000;
 
     const track = (el) => {
       const bringIntoView = () =>
@@ -575,9 +578,11 @@ function AppTour() {
         track(el);
         return;
       }
-      tries += 1;
-      if (tries < 60) rafId = requestAnimationFrame(findThenTrack);
-      else measure(); // give up → tooltip shows at fallback position
+      if (performance.now() - startedAt < deadline) {
+        rafId = requestAnimationFrame(findThenTrack);
+      } else {
+        measure(); // give up → tooltip shows at fallback position
+      }
     };
 
     // Small delay so a menu/panel dispatched above has a frame to mount.
