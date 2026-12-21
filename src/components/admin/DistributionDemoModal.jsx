@@ -16,6 +16,7 @@ import {
   yearsOfRange,
 } from "@/lib/holidayRanges";
 import { demoRangeForShifts, runFairnessDemo } from "@/lib/distributionDemo";
+import { findGroupCoverageAlerts } from "@/lib/groupCoverageAlerts";
 import DistributionDemoFairnessTable from "./DistributionDemoFairnessTable";
 import DistributionDemoPicks from "./DistributionDemoPicks";
 import DistributionDemoShifts from "./DistributionDemoShifts";
@@ -63,6 +64,24 @@ export default function DistributionDemoModal({
     () => demoRangeForShifts(shifts, todayKey()),
     [shifts],
   );
+
+  // How many shifts would still have no active owner after the run. Every
+  // assignment goes to an active group's member, so this is normally 0 — it is
+  // measured, not assumed, so the menu can never claim a fix it didn't make.
+  const afterOrphans = useMemo(() => {
+    if (!result) return null;
+    const alerts = findGroupCoverageAlerts({
+      shifts: result.assignments.map((entry) => ({
+        id: `pick-${entry.date}`,
+        start_date: entry.date,
+        original_user_id: entry.personId,
+      })),
+      people,
+      shiftGroups,
+      today: todayKey(),
+    });
+    return alerts.reduce((sum, item) => sum + item.count, 0);
+  }, [result, people, shiftGroups]);
 
   const runDemo = async (seed) => {
     setIsRunning(true);
@@ -169,8 +188,25 @@ export default function DistributionDemoModal({
                 <span className="rounded-full bg-white border border-gray-200 px-2 py-1">
                   {result.holidayDays} ימי חג
                 </span>
-                <span className="rounded-full bg-white border border-gray-200 px-2 py-1">
-                  פער בין אנשים: {spreadOf(result.rows, "before")} לפני ·{" "}
+                {alert && (
+                  <span className="rounded-full bg-white border border-red-200 text-red-700 px-2 py-1">
+                    משמרות ללא אחראי פעיל: <b>{alert.count}</b> לפני ←{" "}
+                    <b
+                      className={
+                        afterOrphans ? "text-red-700" : "text-emerald-700"
+                      }
+                    >
+                      {afterOrphans ?? "—"}
+                    </b>{" "}
+                    אחרי
+                  </span>
+                )}
+                <span
+                  className="rounded-full bg-white border border-gray-200 px-2 py-1"
+                  title="ההפרש בין מספר המשמרות של מי שמחזיק הכי הרבה למי שמחזיק הכי מעט — לא מספר קבוצות או בעיות"
+                >
+                  פער המשמרות בין אנשים: {spreadOf(result.rows, "before")} לפני
+                  ←{" "}
                   <b className="text-emerald-700">
                     {spreadOf(result.rows, "after")}
                   </b>{" "}
@@ -180,8 +216,9 @@ export default function DistributionDemoModal({
 
               {result.skipped.length > 0 && (
                 <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800">
-                  {result.skipped.length} ימים לא אוישו בדמו (אין אדם פנוי) —
-                  הם יישארו ריקים אם תאשרו.
+                  {result.skipped.length} ימים בטווח יישארו בלי משמרת — תחת
+                  המגבלה של משמרת אחת לאדם בשבוע אין מי שיכסה אותם. משמרות של
+                  קבוצה ללא משתמש פעיל תמיד מקבלות אחראי פעיל בחלוקה.
                 </div>
               )}
 

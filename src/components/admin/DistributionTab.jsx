@@ -1252,11 +1252,17 @@ export default function DistributionTab({
 
       <DistributionDemoModal
         open={!!demoAlert || inTourFix}
-        alert={inTourFix ? groupAlerts[0] || null : demoAlert}
-        people={people}
-        shifts={shifts}
-        shiftGroups={[...activeGroupBySymbol.values()]}
-        members={membersBySymbol}
+        alert={inTourFix ? demoAlerts[0] : demoAlert}
+        people={inTourFix ? demoWorld?.fixPeople || people : people}
+        shifts={inTourFix ? demoWorld?.fixShifts || shifts : shifts}
+        shiftGroups={
+          inTourFix
+            ? demoWorld?.fixGroups || [...activeGroupBySymbol.values()]
+            : [...activeGroupBySymbol.values()]
+        }
+        members={
+          inTourFix ? demoWorld?.fixMembers || new Map() : membersBySymbol
+        }
         holidays={holidays}
         grace={switchGraceDays}
         isApplying={commitMutation.isPending}

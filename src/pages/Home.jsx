@@ -682,9 +682,9 @@ function AppTour() {
       <div
         className="fixed inset-0 font-sans"
         // pointerEvents is set explicitly (not left to default): the root is
-        // "none" so an `interactive` step's spotlight stays clickable, while
-        // every piece that must react (blocker pieces, box) re-asserts "auto".
-        // That also keeps them alive over a Radix modal, whose layer sets
+        // "none" so a `live` step's surface stays clickable, while every piece
+        // that must react (blocker pieces, box) re-asserts "auto". That also
+        // keeps them alive over a Radix modal, whose layer sets
         // `pointer-events: none` on <body> — a value the tour subtree would
         // otherwise inherit, leaving its buttons dead.
         style={{ zIndex: 100000, pointerEvents: "none" }}
@@ -693,50 +693,10 @@ function AppTour() {
       >
         {/* Click-blocker: swallows interaction with the app underneath so the
             tour stays in control (and no menu action can fire). Clicking the
-            dark area advances the tour. An `interactive` step leaves the
-            spotlighted element itself clickable — the blocker is split into
-            four pieces around it — so a control such as "הרצה מחדש" can be
-            tried without leaving the tour. */}
-        {step.interactive && rect ? (
-          <>
-            <div
-              className="absolute left-0 right-0 top-0"
-              style={{
-                pointerEvents: "auto",
-                height: Math.max(0, rect.top - HIGHLIGHT_PAD),
-              }}
-              onClick={next}
-            />
-            <div
-              className="absolute left-0 right-0 bottom-0"
-              style={{
-                pointerEvents: "auto",
-                top: rect.top + rect.height + HIGHLIGHT_PAD,
-              }}
-              onClick={next}
-            />
-            <div
-              className="absolute left-0"
-              style={{
-                pointerEvents: "auto",
-                top: rect.top - HIGHLIGHT_PAD,
-                height: rect.height + HIGHLIGHT_PAD * 2,
-                width: Math.max(0, rect.left - HIGHLIGHT_PAD),
-              }}
-              onClick={next}
-            />
-            <div
-              className="absolute right-0"
-              style={{
-                pointerEvents: "auto",
-                top: rect.top - HIGHLIGHT_PAD,
-                height: rect.height + HIGHLIGHT_PAD * 2,
-                left: rect.left + rect.width + HIGHLIGHT_PAD,
-              }}
-              onClick={next}
-            />
-          </>
-        ) : (
+            dark area advances the tour. A `live` step renders no blocker and no
+            dark mask at all, so the surface it explains (the fix menu) can be
+            scrolled and its buttons pressed while the tour is still running. */}
+        {!step.live && (
           <div
             className="absolute inset-0"
             style={{ pointerEvents: "auto" }}
@@ -758,8 +718,12 @@ function AppTour() {
             className="absolute pointer-events-none"
             style={{
               borderRadius: radius,
-              boxShadow:
-                "0 0 0 9999px rgba(0,0,0,0.72), 0 0 0 3px rgba(255,255,255,0.9)",
+              // A `live` step keeps the screen bright (no dark mask) so the menu
+              // underneath stays readable, scrollable and clickable; the
+              // spotlight is then just a blue ring around the explained element.
+              boxShadow: step.live
+                ? "0 0 0 3px rgba(37,99,235,0.95)"
+                : "0 0 0 9999px rgba(0,0,0,0.72), 0 0 0 3px rgba(255,255,255,0.9)",
             }}
           />
         )}
