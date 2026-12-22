@@ -16,7 +16,6 @@ import {
   yearsOfRange,
 } from "@/lib/holidayRanges";
 import { demoRangeForShifts, runFairnessDemo } from "@/lib/distributionDemo";
-import { findGroupCoverageAlerts } from "@/lib/groupCoverageAlerts";
 import DistributionDemoFairnessTable from "./DistributionDemoFairnessTable";
 import DistributionDemoPicks from "./DistributionDemoPicks";
 import DistributionDemoShifts from "./DistributionDemoShifts";
@@ -65,24 +64,8 @@ export default function DistributionDemoModal({
     [shifts],
   );
 
-  // How many shifts would still have no active owner after the run. Every
-  // assignment goes to an active group's member, so this is normally 0 — it is
-  // measured, not assumed, so the menu can never claim a fix it didn't make.
-  const afterOrphans = useMemo(() => {
-    if (!result) return null;
-    const alerts = findGroupCoverageAlerts({
-      shifts: result.assignments.map((entry) => ({
-        id: `pick-${entry.date}`,
-        start_date: entry.date,
-        original_user_id: entry.personId,
-      })),
-      people,
-      shiftGroups,
-      today: todayKey(),
-    });
-    return alerts.reduce((sum, item) => sum + item.count, 0);
-  }, [result, people, shiftGroups]);
-
+  // The fix only re-staffs the shifts whose group has no active member: the
+  // rest of the range keeps its owners (runFairnessDemo's onlyOrphans).
   const runDemo = async (seed) => {
     setIsRunning(true);
     setError("");
@@ -105,6 +88,8 @@ export default function DistributionDemoModal({
         cholHamoedDates,
         grace: Math.max(0, Math.floor(Number(grace)) || 0),
         seed,
+        // Only the shifts without an active owner are re-staffed.
+        onlyOrphans: true,
         // The walkthrough runs a lighter search so the menu answers at once.
         runs: fast ? 1 : undefined,
         iterations: fast ? 60000 : undefined,
@@ -176,8 +161,11 @@ export default function DistributionDemoModal({
           {result && (
             <>
               <div className="flex flex-wrap items-center gap-2 text-[11px] text-gray-600">
+                <span className="rounded-full bg-white border border-emerald-200 text-emerald-700 px-2 py-1">
+                  {result.assignments.length} משמרות מקבלות שיבוץ מחדש
+                </span>
                 <span className="rounded-full bg-white border border-gray-200 px-2 py-1">
-                  {result.assignments.length} משמרות בחלוקה
+                  {result.keptCount} משמרות נשארות כמו שהן
                 </span>
                 <span className="rounded-full bg-white border border-gray-200 px-2 py-1">
                   {result.poolSize} עובדים פעילים
@@ -188,19 +176,20 @@ export default function DistributionDemoModal({
                 <span className="rounded-full bg-white border border-gray-200 px-2 py-1">
                   {result.holidayDays} ימי חג
                 </span>
-                {alert && (
-                  <span className="rounded-full bg-white border border-red-200 text-red-700 px-2 py-1">
-                    משמרות ללא אחראי פעיל: <b>{alert.count}</b> לפני ←{" "}
-                    <b
-                      className={
-                        afterOrphans ? "text-red-700" : "text-emerald-700"
-                      }
-                    >
-                      {afterOrphans ?? "—"}
-                    </b>{" "}
-                    אחרי
-                  </span>
-                )}
+                <span className="rounded-full bg-white border border-red-200 text-red-700 px-2 py-1">
+                  משמרות ללא אחראי פעיל: <b>{result.orphanShifts.length}</b> לפני
+                  ←{" "}
+                  <b
+                    className={
+                      result.orphansAfter
+                        ? "text-red-700"
+                        : "text-emerald-700"
+                    }
+                  >
+                    {result.orphansAfter}
+                  </b>{" "}
+                  אחרי
+                </span>
                 <span
                   className="rounded-full bg-white border border-gray-200 px-2 py-1"
                   title="ההפרש בין מספר המשמרות של מי שמחזיק הכי הרבה למי שמחזיק הכי מעט — לא מספר קבוצות או בעיות"
@@ -214,27 +203,20 @@ export default function DistributionDemoModal({
                 </span>
               </div>
 
-              {result.skipped.length > 0 && (
+              {result.orphansAfter > 0 && (
                 <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800">
-                  {result.skipped.length} ימים בטווח יישארו בלי משמרת — תחת
-                  המגבלה של משמרת אחת לאדם בשבוע אין מי שיכסה אותם. משמרות של
-                  קבוצה ללא משתמש פעיל תמיד מקבלות אחראי פעיל בחלוקה.
+                  {result.orphansAfter} משמרות ללא אחראי פעיל לא קיבלו שיבוץ: אין
+                  עובד פעיל פנוי באותו שבוע תחת המגבלה של משמרת אחת לאדם בשבוע.
+                  שאר המשמרות בטווח לא נגעו.
                 </div>
               )}
 
               <div data-tour="alert-fix-shifts">
-                <DistributionDemoShifts
-                  shifts={shifts}
-                  people={people}
-                  range={result}
-                />
+                <DistributionDemoShifts picks={result.picks} />
               </div>
 
               <div data-tour="alert-fix-picks">
-                <DistributionDemoPicks
-                  assignments={result.assignments}
-                  people={people}
-                />
+                <DistributionDemoPicks picks={result.picks} />
               </div>
 
               <div
@@ -257,8 +239,8 @@ export default function DistributionDemoModal({
               </div>
 
               <p className="text-[11px] text-gray-500">
-                אישור מחליף את {result.replaceShiftIds.length} המשמרות הקיימות
-                בטווח בשיבוץ החדש, ומשבץ מחדש גם את משמרות הקבוצה ללא משתמש פעיל.
+                אישור משייך מחדש רק את {result.replaceShiftIds.length} המשמרות
+                ללא אחראי פעיל — שאר המשמרות בטווח נשארות אצל מי שמחזיק בהן.
               </p>
             </>
           )}

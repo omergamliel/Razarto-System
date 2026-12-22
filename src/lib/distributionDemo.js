@@ -1,4 +1,4 @@
-import { addDays, format, subMonths } from "date-fns";
+import { addDays, differenceInCalendarDays, format, subMonths } from "date-fns";
 import { distributeShiftsBest } from "@/components/calendar/shiftDistributionAlgorithm";
 import { buildHolidayUserPool } from "@/components/admin/distributionHolidayPool";
 import {
@@ -6,7 +6,10 @@ import {
   categorizeDay,
 } from "@/components/calendar/distributionCore";
 import { activeMemberSerialIdOnDate, todayKey } from "@/lib/utils";
-import { groupsBySymbol } from "@/lib/groupCoverageAlerts";
+import {
+  findGroupCoverageAlerts,
+  groupsBySymbol,
+} from "@/lib/groupCoverageAlerts";
 
 // A "demo" run of the fair distribution, used by the group-coverage alert:
 // the same algorithm the distribution tab runs, tuned for maximum fairness
@@ -75,6 +78,10 @@ export function runFairnessDemo({
   historyMonths = 6,
   seed = 1,
   overwrite = true,
+  // true = fix only: re-staff the shifts whose owner's group has no active
+  // member and leave every other shift in the range exactly where it is.
+  // false = a fresh distribution over the whole range.
+  onlyOrphans = false,
   runs = 2,
   iterations = 250000,
   maxChagShares = 2,
@@ -197,11 +204,30 @@ export function runFairnessDemo({
   const inRangeShifts = (shifts || []).filter(
     (shift) => shift.start_date >= startDate && shift.start_date <= endDate,
   );
-  const seedShifts = overwrite
-    ? (shifts || []).filter(
-        (shift) => !(shift.start_date >= startDate && shift.start_date <= endDate),
-      )
-    : shifts || [];
+  // The fix runs on the alert's OWN list of shifts without an active owner, so
+  // the menu can never disagree with the alert card it was opened from. Every
+  // other shift in the range is handed to the algorithm as a fixed day: it
+  // stays with its owner and only fills the gaps around it.
+  const orphanIds = new Set();
+  if (onlyOrphans) {
+    findGroupCoverageAlerts({
+      shifts: inRangeShifts,
+      people,
+      shiftGroups: groups,
+      today: startDate,
+    }).forEach((alert) => {
+      (alert.shiftIds || []).forEach((id) => orphanIds.add(id));
+    });
+  }
+  const orphanShifts = inRangeShifts.filter((shift) => orphanIds.has(shift.id));
+  const keptShifts = inRangeShifts.filter((shift) => !orphanIds.has(shift.id));
+  const seedShifts = onlyOrphans
+    ? (shifts || []).filter((shift) => !orphanIds.has(shift.id))
+    : overwrite
+      ? (shifts || []).filter(
+          (shift) => !(shift.start_date >= startDate && shift.start_date <= endDate),
+        )
+      : shifts || [];
   const remappedShifts = seedShifts.map((shift) => {
     const owner = Number(shift.original_user_id);
     const mapped = ownerRemap.get(owner);
@@ -282,6 +308,14 @@ export function runFairnessDemo({
     if (!beforeById.has(id)) beforeById.set(id, emptyCounts());
     addDay(beforeById.get(id), dayKey(shift.start_date), holidayByDate);
   });
+  // A fix leaves most shifts where they are — they still count for their owner
+  // in the "after" column, so the fairness table describes the real calendar.
+  keptShifts.forEach((shift) => {
+    const id = Number(shift.original_user_id);
+    if (!Number.isFinite(id)) return;
+    if (!afterById.has(id)) afterById.set(id, emptyCounts());
+    addDay(afterById.get(id), dayKey(shift.start_date), holidayByDate);
+  });
   assignments.forEach((entry) => {
     const id = Number(entry.personId);
     if (!Number.isFinite(id)) return;
@@ -309,20 +343,115 @@ export function runFairnessDemo({
     })
     .sort((a, b) => b.after.total - a.after.total || a.name.localeCompare(b.name, "he"));
 
+  // For every shift that changed hands: its type, who had it, who got it, and
+  // how far it sits from the nearest other shift of each of them — before (the
+  // previous holder's calendar) and after (the new holder's), each with that
+  // neighbour's own type. That is what says whether a pick landed on top of
+  // someone else's shifts or comfortably between them.
+  const typeOf = (key) => categorizeDay(key, holidayByDate);
+  const calendars = (entries) => {
+    const map = new Map();
+    entries.forEach(({ ownerId, date }) => {
+      const id = Number(ownerId);
+      const key = dayKey(date);
+      if (!Number.isFinite(id) || !key) return;
+      if (!map.has(id)) map.set(id, []);
+      map.get(id).push(key);
+    });
+    return map;
+  };
+  const beforeCalendars = calendars(
+    (shifts || []).map((shift) => ({
+      ownerId: shift.original_user_id,
+      date: shift.start_date,
+    })),
+  );
+  const afterCalendars = calendars(
+    (shifts || [])
+      .filter((shift) => !orphanIds.has(shift.id))
+      .map((shift) => ({
+        ownerId:
+          ownerRemap.get(Number(shift.original_user_id)) ?? shift.original_user_id,
+        date: shift.start_date,
+      }))
+      .concat(
+        assignments.map((entry) => ({ ownerId: entry.personId, date: entry.date })),
+      ),
+  );
+  const nearest = (dates, date) => {
+    let best = null;
+    (dates || []).forEach((other) => {
+      if (other === date) return;
+      const gap = Math.abs(
+        differenceInCalendarDays(
+          new Date(`${other}T00:00:00`),
+          new Date(`${date}T00:00:00`),
+        ),
+      );
+      if (!best || gap < best.gap) best = { gap, date: other };
+    });
+    return best ? { ...best, type: typeOf(best.date) } : null;
+  };
+  const previousOwnerByDate = new Map(
+    inRangeShifts.map((shift) => [
+      dayKey(shift.start_date),
+      Number(shift.original_user_id),
+    ]),
+  );
+  const picks = assignments
+    .map((entry) => {
+      const date = dayKey(entry.date);
+      const fromId = previousOwnerByDate.has(date)
+        ? previousOwnerByDate.get(date)
+        : null;
+      const toId = Number(entry.personId);
+      const from = fromId == null ? null : peopleBySerial.get(fromId);
+      return {
+        date,
+        type: typeOf(date),
+        fromId,
+        fromName: from?.full_name || (fromId == null ? "" : `#${fromId}`),
+        fromGroup: from?.sign || "",
+        toId,
+        toName: peopleBySerial.get(toId)?.full_name || `#${toId}`,
+        before: fromId == null ? null : nearest(beforeCalendars.get(fromId), date),
+        after: nearest(afterCalendars.get(toId), date),
+      };
+    })
+    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+
+  // Shifts that stay without an active owner because nobody was free: measured
+  // on the result, never assumed.
+  const staffedDates = new Set(assignments.map((entry) => dayKey(entry.date)));
+  const orphansAfter = orphanShifts.filter(
+    (shift) => !staffedDates.has(dayKey(shift.start_date)),
+  ).length;
+
   return {
     startDate,
     endDate,
     assignments,
     skipped: distribution.skipped || [],
     rows,
+    onlyOrphans,
+    orphanShifts: orphanShifts.map((shift) => ({
+      id: shift.id,
+      date: dayKey(shift.start_date),
+      ownerId: Number(shift.original_user_id),
+    })),
+    picks,
+    keptCount: keptShifts.length,
+    orphansAfter,
     poolSize: reps.length,
     holidayDays: holidayByDate.size,
     constraintDays: [...rawProtected.values()].reduce(
       (total, dates) => total + dates.size,
       0,
     ),
-    overwrite,
-    replaceShiftIds: inRangeShifts.map((shift) => shift.id),
+    overwrite: onlyOrphans ? orphanShifts.length > 0 : overwrite,
+    replaceShiftIds: (onlyOrphans ? orphanShifts : inRangeShifts).map(
+      (shift) => shift.id,
+    ),
     seed,
     search: distribution.search || null,
     computedAt: new Date().toISOString(),
